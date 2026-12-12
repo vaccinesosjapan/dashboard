@@ -5,7 +5,7 @@
 */
 <template>
 
-  <v-sheet class="d-block d-md-none">
+  <v-sheet v-if="!mdAndUp">
     <v-img :src="thumbnailImagePath"></v-img>
     <p class="text-caption text-right">{{ noticeForImage }}</p>
 
@@ -15,7 +15,7 @@
     <apexchart class="mt-2" :options="deathChartOption" :series="[{data: deathValues}]"></apexchart>
   </v-sheet>
 
-  <v-sheet class="d-none d-md-block">
+  <v-sheet v-else>
     <apexchart @onmounted="updateFuncAll" @updated="updateFuncAll" :options="allChartOption" :series="allSeries"></apexchart>
 
     <v-sheet v-if="allSeriesNames == undefined">
@@ -41,6 +41,9 @@
 <script setup lang="ts">
 import type { ICertifiedSummaryWithOtherVaccines } from '@/types/CertifiedSummary';
 import { shallowRef } from 'vue';
+import { useDisplay } from 'vuetify'
+
+const { mdAndUp } = useDisplay()
 
 const props = defineProps<{
   summayData: ICertifiedSummaryWithOtherVaccines
