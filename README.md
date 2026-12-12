@@ -7,3 +7,15 @@
 スマートフォンやタブレットなどからご覧いただく際には、以下のQRコードを読み取っていただければ上記リンクを開けます。
 
 ![サイトのQRコード](./media/dashboard-qr.png)
+
+## ブラウザーコンソールの確認
+
+全ページをChromiumで巡回し、コンソールの警告・エラーと実行時エラーをデスクトップ幅（1280px）・モバイル幅（800px）で確認できます。
+
+```sh
+npm i
+npx playwright install chromium --only-shell
+npm run test:browser-console
+```
+
+Node.js 20以上が必要です。初回のみChromiumヘッドレスシェルのインストールが必要です。確認スクリプトが開発サーバーを起動・終了します。
