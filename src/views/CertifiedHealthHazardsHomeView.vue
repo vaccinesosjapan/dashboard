@@ -86,6 +86,24 @@
       <p class="text-caption text-right">※ <b>{{ items?.date }}</b> までの「疾病・障害認定審査会」累計データを用いて算出しています。</p>
     </v-container>
 
+    <v-container v-if="!judgedRateDataLoaded">
+      <v-progress-circular
+        color="primary"
+        indeterminate
+        :size="100"
+        :width="10"
+      ></v-progress-circular>
+    </v-container>
+    <v-container v-else-if="judgedRateData">
+      <CustomHeader1 title="半年ごとの認定比率" :bg_color="headerColor" />
+      <p class="text-body-1 mb-2">各半年の認定件数と否認件数の合計から認定比率を算出しています。</p>
+      <JudgedRateHalfYearGraph :data="judgedRateData.data" />
+      <p class="text-caption text-right">※ <b>{{ judgedRateData.latest_date }}</b> までのデータを使用しています。</p>
+    </v-container>
+    <v-container v-else>
+      <p>半年ごとの認定比率データを読み込めませんでした。</p>
+    </v-container>
+
     <v-container v-if="judgedSplitDataList == undefined">
       <v-progress-circular
         color="primary"
@@ -201,7 +219,7 @@ import axios from 'axios'
 import { AppBarTitle, AppBarColor, CertifiedSummaryURL, CertifiedSummaryWithOtherVaccinesURL, 
   CertifiedTrendsURL, JudgedDataURL, AppBarUseHelpPage, AppBarHelpPageLink,
   JudgedDataEachGraphSmallImageURL, JudgedDataAllGraphSmallImageURL, CertifiedSummaryWithOtherVaccinesThumbnailURL, 
-  JudgedSplitDataURL, JudgedSplitAltImageBaseURL} from '@/router/data'
+  JudgedRateDataURL, JudgedSplitDataURL, JudgedSplitAltImageBaseURL} from '@/router/data'
 import router from '@/router/index'
 import type { ICertifiedSummary, ICertifiedSummaryWithOtherVaccines, IJudgedIssueCount } from '@/types/CertifiedSummary'
 import type { ICertifiedTrends } from '@/types/CertifiedTrends'
@@ -213,6 +231,8 @@ import OtherVaccinesGraph from '@/components/OtherVaccinesGraph.vue'
 import ClaimChart from '@/components/ClaimChart.vue'
 import type { IJudgedSplitDataList } from '@/types/JudgedSplitData'
 import JudgedSplitDataBar from '@/components/JudgedSplitDataBar.vue'
+import JudgedRateHalfYearGraph from '@/components/JudgedRateHalfYearGraph.vue'
+import type { IJudgedRateData } from '@/types/JudgedRateData'
 import { SelectBarColorById } from '@/tools/BarColors';
 
 AppBarTitle.value = String(router.currentRoute.value.name)
@@ -234,6 +254,8 @@ const certifiedSummaryLoaded = shallowRef<boolean>(false)
 const trendsLoaded = shallowRef<boolean>(false)
 const judgedDataLoaded = shallowRef<boolean>(false)
 const judgedDataArray = shallowRef<IJudgedData[]>([])
+const judgedRateData = shallowRef<IJudgedRateData>()
+const judgedRateDataLoaded = shallowRef<boolean>(false)
 const emptyJudgedDataGraphInfo: IJudgedDataGraphInfo = {
   GraphTitle:'',
   CountTitle:'',
@@ -372,6 +394,17 @@ onMounted(() => {
       window.dispatchEvent(new Event('resize'))
     })
     .catch((error) => console.log('failed to get judged data: ' + error))
+
+  axios.get<IJudgedRateData>(JudgedRateDataURL)
+    .then(response => {
+      judgedRateData.value = response.data
+      judgedRateDataLoaded.value = true
+      window.dispatchEvent(new Event('resize'))
+    })
+    .catch((error) => {
+      console.error('failed to get half-year judged rate data: ', error)
+      judgedRateDataLoaded.value = true
+    })
 
     axios.get<IJudgedSplitDataList>(JudgedSplitDataURL)
       .then(response => judgedSplitDataList.value = response.data)
