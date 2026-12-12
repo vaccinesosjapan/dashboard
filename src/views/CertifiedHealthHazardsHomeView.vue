@@ -98,14 +98,14 @@
       <CustomHeader1 title="請求内容ごとの傾向" :bg_color="headerColor" />
       <p class="text-body-1 mb-2">「請求内容」ごとに集計し、各審査会での認定比率・審査数や、全審査会における累計の認定比率・審査数をグラフ化したものを以下に示します。</p>
 
-      <v-row class="d-none d-md-flex mt-3">
+      <v-row v-if="mdAndUp" class="mt-3">
         <v-col cols="12" v-for="data in judgedSplitDataList.data_list" :key="data.id">
           <JudgedSplitDataBar :x_axis_data="judgedSplitDataList.x_axis_data" :data="data" :cumulative="false" />
           <JudgedSplitDataBar :x_axis_data="judgedSplitDataList.x_axis_data" :data="data" :cumulative="true" />
         </v-col>
       </v-row>
       
-      <v-row class="d-flex d-md-none">
+      <v-row v-else>
         <v-col cols="12">
           <p class="text-caption text-right">※ グラフを画像で表示しています。詳しいデータを見る場合は、横幅 960 px以上のPC画面などでご覧ください。</p>
         </v-col>
@@ -196,6 +196,7 @@
 
 <script setup lang="ts">
 import { onMounted, shallowRef } from 'vue'
+import { useDisplay } from 'vuetify'
 import axios from 'axios'
 import { AppBarTitle, AppBarColor, CertifiedSummaryURL, CertifiedSummaryWithOtherVaccinesURL, 
   CertifiedTrendsURL, JudgedDataURL, AppBarUseHelpPage, AppBarHelpPageLink,
@@ -218,6 +219,8 @@ AppBarTitle.value = String(router.currentRoute.value.name)
 AppBarColor.value = 'green'
 AppBarUseHelpPage.value = true
 AppBarHelpPageLink.value = 'how-to-use-summary-page'
+
+const { mdAndUp } = useDisplay()
 
 const headerColor = shallowRef<string>('#4CAF50') // green color of vuetify
 

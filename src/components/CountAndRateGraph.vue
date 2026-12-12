@@ -1,11 +1,11 @@
 <template>
-  <v-row class="d-none d-md-flex mt-3">
+  <v-row v-if="mdAndUp" class="mt-3">
     <v-col cols="12">
       <apexchart :options="eachCountAndRateChartOption" :series="eachCountAndRateSeries" ></apexchart>
     </v-col>
   </v-row>
 
-  <v-row class="d-flex d-md-none">
+  <v-row v-else>
     <v-col cols="12">
       <h3 class="small-h3">{{ eachInfo.GraphTitle }}</h3>
       <v-img :src="eachAltImagePath"></v-img>
@@ -25,13 +25,13 @@
 
   <SelectDateToOpenIssues :dates="datesForSelection" />
 
-  <v-row class="d-none d-md-flex mt-3">
+  <v-row v-if="mdAndUp" class="mt-3">
     <v-col cols="12">
       <apexchart :options="allCountAndRateChartOption" :series="allCountAndRateSeries" ></apexchart>
     </v-col>
   </v-row>
 
-  <v-row class="d-flex d-md-none">
+  <v-row v-else>
     <v-col cols="12">
       <h3 class="small-h3">{{ allInfo.GraphTitle }}</h3>
       <v-img :src="allAltImagePath"></v-img>
@@ -56,8 +56,11 @@
 <script setup lang="ts">
 import type { IJudgedData, IJudgedDataGraphInfo } from '@/types/JudgedData';
 import { shallowRef } from 'vue';
+import { useDisplay } from 'vuetify'
 import SelectDateToOpenIssues from '@/components/SelectDateToOpenIssues.vue'
 import { CertifiedColors } from '@/tools/BarColors';
+
+const { mdAndUp } = useDisplay()
 
 const props = defineProps<{
   data: IJudgedData[]

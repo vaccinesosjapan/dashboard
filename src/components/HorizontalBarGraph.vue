@@ -1,10 +1,10 @@
 <template>
 
-  <v-sheet class="d-block d-md-none">
+  <v-sheet v-if="!mdAndUp">
     <apexchart height="400" :options="shortChartOption" :series="[{data: series}]"></apexchart>
   </v-sheet>
 
-  <v-sheet class="d-none d-md-block">
+  <v-sheet v-else>
     <apexchart height="400" :options="mediumChartOption" :series="[{data: series}]"></apexchart>
   </v-sheet>
 
@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import { shallowRef } from 'vue';
+import { useDisplay } from 'vuetify'
 
 const props = defineProps<{
   graphTitle: string[]
@@ -19,6 +20,8 @@ const props = defineProps<{
   series: {x: string, y: number}[]
   downloadFileName: string
 }>()
+
+const { mdAndUp } = useDisplay()
 
 const mediumChartOption = shallowRef<any>()
 const mChartOp = createBaseChartOption(props.graphTitle, props.xAxisTitle, props.downloadFileName)

@@ -18,5 +18,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Check browser console
+        run: npm run test:browser-console
+
       - name: Build
         run: npm run build
