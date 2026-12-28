@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
 
@@ -35,6 +37,44 @@ const server = spawn(
 
 let browser
 const issues = []
+const checks = []
+const startedAt = new Date().toISOString()
+const jsonReportPath = resolve('browser-check-report.json')
+const markdownReportPath = resolve('browser-check-report.md')
+let runError
+
+const addIssue = (check, issue) => {
+  check.status = 'failed'
+  check.issues.push(issue)
+  issues.push(`${check.viewport}px ${check.route}: ${issue}`)
+}
+
+const createMarkdownReport = (report) => {
+  const status = report.status === 'passed' ? 'Passed' : 'Failed'
+  const rows = report.checks
+    .map((check) => {
+      const issuesText = check.issues.length
+        ? check.issues.map((issue) => issue.replaceAll('|', '\\|')).join('<br>')
+        : '-'
+      return `| ${check.viewport}px | ${check.route} | ${check.status} | ${issuesText} |`
+    })
+    .join('\n')
+
+  return [
+    '# Browser console smoke test',
+    '',
+    `**Status:** ${status}`,
+    '',
+    `- Routes: ${report.routes.length}`,
+    `- Viewports: ${report.viewports.join(', ')}`,
+    `- Checks: ${report.checks.length}`,
+    `- Issues: ${report.issues.length}`,
+    '',
+    '| Viewport | Route | Status | Issues |',
+    '| --- | --- | --- | --- |',
+    rows
+  ].join('\n')
+}
 
 try {
   const startupDeadline = Date.now() + 30_000
@@ -65,22 +105,35 @@ try {
     { width: 800, height: 900 }
   ]) {
     const page = await browser.newPage({ viewport })
-    let currentRoute = ''
+    let currentCheck
     page.on('console', (message) => {
       if (message.type() === 'warning' || message.type() === 'error') {
-        issues.push(
-          `${viewport.width}px ${currentRoute}: console.${message.type()}: ${message.text()}`
-        )
+        const location = message.location()
+        if (currentCheck) {
+          addIssue(
+            currentCheck,
+            `console.${message.type()}: ${message.text()} (${location.url}:${location.lineNumber}:${location.columnNumber})`
+          )
+        }
       }
     })
     page.on('pageerror', (error) => {
-      issues.push(`${viewport.width}px ${currentRoute}: uncaught error: ${error.message}`)
+      if (currentCheck) {
+        addIssue(currentCheck, `uncaught error: ${error.message}`)
+      }
     })
 
     for (const route of routes) {
-      currentRoute = route
+      currentCheck = {
+        viewport: viewport.width,
+        route,
+        status: 'passed',
+        issues: []
+      }
+      checks.push(currentCheck)
       try {
         await page.goto(`${baseUrl}/#${route}`, { waitUntil: 'domcontentloaded' })
+        await page.waitForLoadState('networkidle')
         const main = page.locator('main')
         await main.waitFor({ state: 'visible' })
         await page.waitForFunction(
@@ -91,7 +144,7 @@ try {
         await page.waitForTimeout(500)
         console.log(`Checked ${route} at ${viewport.width}px`)
       } catch (error) {
-        issues.push(`${viewport.width}px ${route}: navigation failed: ${error.message}`)
+        addIssue(currentCheck, `navigation failed: ${error.message}`)
       }
     }
 
@@ -110,9 +163,28 @@ try {
     )
   }
 } catch (error) {
+  runError = error
   console.error(error)
   process.exitCode = 1
 } finally {
   await browser?.close()
   server.kill()
+
+  if (runError) {
+    issues.push(`setup failed: ${runError.message}`)
+  }
+
+  const report = {
+    startedAt,
+    completedAt: new Date().toISOString(),
+    status: issues.length ? 'failed' : 'passed',
+    baseUrl,
+    routes,
+    viewports: [1280, 800],
+    checks,
+    issues
+  }
+
+  await writeFile(jsonReportPath, `${JSON.stringify(report, null, 2)}\n`)
+  await writeFile(markdownReportPath, `${createMarkdownReport(report)}\n`)
 }
